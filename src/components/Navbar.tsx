@@ -8,7 +8,7 @@ const Navbar = () => {
   const navLinks = [
     { name: "Projects", to: "/project-details" },
     { name: "Skills", to: { pathname: "/", hash: "#skills" } },
-    { name: "Resume", href: "https://drive.google.com/file/d/1BfBUm95hweQ9xALjf_KXtCoTTgQl_ZI6/view?usp=sharing", external: true },
+    { name: "Resume", href: "https://drive.google.com/file/d/1OWsZCzXWTXM7jz5OjaLZO620X9svKZYX/view?usp=sharing", external: true },
     { name: "Contact", to: { pathname: "/", hash: "#contact" } },
   ];
 
