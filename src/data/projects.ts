@@ -4,8 +4,77 @@ import fakeJobImage from "./fakejobdetecor.png";
 import unhChatbotImage from "./unh-chatbot.png";
 import paysplitImage from "./paysplit.png";
 import caseReviewImage from "./bank transaction.png";
+import foodTrackerImage from "./food-tracker.png";
 
 export const projects = [
+  {
+    id: "food-tracker",
+    title: "Food Tracker — Photo to Calories & Macros",
+    subtitle:
+      "Snap a meal. A vision model names each food, estimates grams, and logs calories, protein, carbs, and fat.",
+    description:
+      "A photo-to-nutrition app. Qwen2.5-VL identifies foods and estimates portions, USDA FoodData Central supplies nutrients per 100 g, and each user's meals, goals, and custom foods are stored in Supabase.",
+    highlights: [
+      "Open-source vision model (Qwen2.5-VL-7B-Instruct) returns foods and grams as JSON; USDA lookup supplies calories and macros",
+      "Per-item breakdown with \"Maybe\" alternatives, saved My Foods that override the model, and manual cooking-oil entry",
+      "Email/password auth with Row Level Security so meals, goals, and My Foods stay per user",
+      "Measured on the Nutrition5k test split (30 plates): calorie MAE dropped from 133 kcal to 45 kcal",
+    ],
+    tech: [
+      "Qwen2.5-VL",
+      "FastAPI",
+      "React",
+      "Modal",
+      "Supabase",
+      "USDA FoodData Central",
+      "Vite",
+    ],
+    image: foodTrackerImage,
+    githubUrl: "https://github.com/raju8309/Food_tracking_app",
+    demoUrl: "https://foodtrackingapp-psi.vercel.app/",
+    implementation: [
+      {
+        title: "Step 1: Vision model on serverless GPU",
+        bullets: [
+          "Loaded Qwen2.5-VL-7B-Instruct in bf16 with Hugging Face Transformers",
+          "Hosted FastAPI on Modal with L4 / A10G / L40S fallback, scale-to-zero, and weights cached on a Volume",
+          "Prompt returns a JSON list of foods and estimated grams",
+        ],
+      },
+      {
+        title: "Step 2: USDA nutrient lookup",
+        bullets: [
+          "Matched each food to USDA FoodData Central (Foundation, SR Legacy, FNDDS)",
+          "Computed calories, protein, carbs, and fat from per-100 g values and the estimated mass",
+          "Rejected oil and dressing mismatches so a misread condiment cannot dominate the meal",
+        ],
+      },
+      {
+        title: "Step 3: Corrections a person can trust",
+        bullets: [
+          "Per-item breakdown with Maybe alternatives when the model is unsure",
+          "My Foods stores label values (for example 1 slice of bread = 60 kcal, 3 g protein) and overrides the estimate",
+          "Cooking oil is added by hand instead of guessed",
+        ],
+      },
+      {
+        title: "Step 4: Auth and per-user storage",
+        bullets: [
+          "React + Vite frontend on Vercel",
+          "Supabase Postgres and email/password auth, with Row Level Security on meals, profiles, and my_foods",
+          "Only the Supabase anon key ships in the frontend; USDA and model secrets stay in Modal",
+        ],
+      },
+      {
+        title: "Step 5: Evaluation before each change",
+        bullets: [
+          "Re-ran eval_baseline.py on 30 Nutrition5k plates before shipping a prompt or matching change",
+          "Baseline calorie MAE was 133 kcal; the shipped version is 45 kcal",
+          "A piece-counting prompt that counted every item regressed to 90 kcal and 109 g and was reverted",
+        ],
+      },
+    ],
+  },
   {
     id: "aria-customer-support",
     title: "Aria — Autonomous Customer Support Agent",

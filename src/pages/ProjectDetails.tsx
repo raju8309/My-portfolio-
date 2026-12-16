@@ -1045,10 +1045,198 @@ const CaseReviewAgentCaseStudy = () => {
   );
 };
 
+const FoodTrackerCaseStudy = () => {
+  const sections = [
+    {
+      title: "Overview",
+      body: (
+        <p className="text-base leading-7 text-gray-800">
+          Food Tracker turns a photo of a plate into a meal log. An open-source vision model names each food and estimates grams. USDA FoodData Central supplies calories, protein, carbs, and fat per 100 g. Daily logs, macro goals, and saved products live per user, with a dashboard, history, and streaks.
+        </p>
+      ),
+    },
+    {
+      title: "The Problem",
+      body: (
+        <p className="text-base leading-7 text-gray-800">
+          Searching a food database for every item on a plate is slow, and a generic entry rarely matches the product in your kitchen. Photo estimators also invent cooking oil and dressings, which swings the calorie total by more than the food itself. Restaurant plates hide butter and oil the camera cannot see. A useful log needs a number you can correct, not a single guess you have to accept.
+        </p>
+      ),
+    },
+    {
+      title: "My Approach",
+      body: (
+        <div className="space-y-5">
+          <div>
+            <h5 className="text-sm font-semibold uppercase tracking-wider text-gray-900 mb-2">
+              Vision on a serverless GPU
+            </h5>
+            <ul className="text-base space-y-2 ml-5 list-disc marker:text-gray-600">
+              <li><strong>Model:</strong> Qwen2.5-VL-7B-Instruct in bf16, loaded with Hugging Face Transformers</li>
+              <li><strong>Hosting:</strong> FastAPI on Modal. GPU falls back across L4, A10G, and L40S, scales to zero, and keeps weights on a Volume so the next photo does not re-download the model</li>
+              <li><strong>Output:</strong> JSON of foods and estimated grams, not a free-form calorie guess</li>
+            </ul>
+          </div>
+          <div>
+            <h5 className="text-sm font-semibold uppercase tracking-wider text-gray-900 mb-2">
+              Nutrients from USDA, not from the model
+            </h5>
+            <ul className="text-base space-y-2 ml-5 list-disc marker:text-gray-600">
+              <li><strong>Lookup:</strong> Each food is matched against USDA FoodData Central — Foundation, SR Legacy, and FNDDS</li>
+              <li><strong>Math:</strong> Calories and macros scale from the per-100 g record and the estimated mass</li>
+              <li><strong>Matching:</strong> Oil and dressing hits that do not belong to the item are rejected, so a bad match cannot dominate the plate</li>
+            </ul>
+          </div>
+          <div>
+            <h5 className="text-sm font-semibold uppercase tracking-wider text-gray-900 mb-2">
+              Corrections and per-user data
+            </h5>
+            <ul className="text-base space-y-2 ml-5 list-disc marker:text-gray-600">
+              <li><strong>Per-item breakdown:</strong> Calories and protein, carbs, fat for every item, with Maybe alternatives when the label looks wrong</li>
+              <li><strong>My Foods:</strong> Save a product from its label (1 slice of bread = 60 kcal, 3 g protein). Saved foods override the model</li>
+              <li><strong>Oil:</strong> Added by hand. The app does not invent a pour of oil</li>
+              <li><strong>Storage:</strong> Supabase Auth and Postgres. Row Level Security on meals, profiles, and my_foods. React + Vite frontend on Vercel</li>
+            </ul>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Key Technical Decisions",
+      body: (
+        <ul className="text-base space-y-2 ml-5 list-disc marker:text-gray-600">
+          <li><strong>Nutrients from a database:</strong> The vision model estimates identity and grams. Calories come from USDA, so a wording change in the prompt cannot invent a calorie factor</li>
+          <li><strong>No automatic oil:</strong> Removing guessed oil and rejecting oil/dressing mismatches cut calorie error from 92 kcal to 44 kcal on the eval set</li>
+          <li><strong>Counting only where it helps:</strong> Asking the model to count every piece raised error to 90 kcal and 109 g. That prompt was reverted. Counting stayed only for breads, rotis, and eggs</li>
+          <li><strong>Scale to zero:</strong> The GPU is up only while a photo is analyzed, so idle time does not bill</li>
+          <li><strong>Secrets stay off the client:</strong> The USDA key lives in a Modal secret. The frontend only has the Supabase anon key, and RLS scopes every row to the signed-in user</li>
+        </ul>
+      ),
+    },
+    {
+      title: "Results & Impact",
+      body: (
+        <div className="space-y-4">
+          <p className="text-base leading-7 text-gray-800">
+            Every prompt and matching change is re-run with eval_baseline.py on the Nutrition5k test split (30 plates) before it ships.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-300 text-gray-900">
+                  <th className="py-2 pr-3 font-semibold">Version</th>
+                  <th className="py-2 pr-3 font-semibold">Change</th>
+                  <th className="py-2 pr-3 font-semibold">Calorie MAE</th>
+                  <th className="py-2 font-semibold">Mass MAE</th>
+                </tr>
+              </thead>
+              <tbody className="text-gray-800">
+                <tr className="border-b border-gray-200">
+                  <td className="py-2 pr-3">v1</td>
+                  <td className="py-2 pr-3">Baseline</td>
+                  <td className="py-2 pr-3">133 kcal</td>
+                  <td className="py-2">51 g</td>
+                </tr>
+                <tr className="border-b border-gray-200">
+                  <td className="py-2 pr-3">v2</td>
+                  <td className="py-2 pr-3">Unbiased prompt, stricter food matching</td>
+                  <td className="py-2 pr-3">92 kcal</td>
+                  <td className="py-2">23 g</td>
+                </tr>
+                <tr className="border-b border-gray-200">
+                  <td className="py-2 pr-3">v3</td>
+                  <td className="py-2 pr-3">Removed auto-oil, reject oil/dressing mismatches</td>
+                  <td className="py-2 pr-3">44 kcal</td>
+                  <td className="py-2">23 g</td>
+                </tr>
+                <tr className="border-b border-gray-200">
+                  <td className="py-2 pr-3">v4</td>
+                  <td className="py-2 pr-3">Piece-counting for everything (reverted)</td>
+                  <td className="py-2 pr-3">90 kcal</td>
+                  <td className="py-2">109 g</td>
+                </tr>
+                <tr>
+                  <td className="py-2 pr-3 font-semibold">v5</td>
+                  <td className="py-2 pr-3 font-semibold">Counting only for breads, rotis, and eggs</td>
+                  <td className="py-2 pr-3 font-semibold">45 kcal</td>
+                  <td className="py-2 font-semibold">36 g</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-base leading-7 text-gray-800">
+            v5 is what shipped. Calorie error matches v3. Mass error is higher because counting was kept for a few foods where pieces matter. Restaurant plates still tend to come in low, because hidden oil and butter are not in the photo. My Foods is the path for an exact label.
+          </p>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="text-center mb-12">
+        <h3 className="text-2xl font-bold text-black mb-2">Food Tracker</h3>
+        <p className="text-sm text-gray-700">Photo to calories, protein, carbs, and fat</p>
+        <p className="text-sm text-gray-600 mt-1">AI Engineer & Full-Stack Developer</p>
+        <div className="mt-3">
+          <a
+            href="https://foodtrackingapp-psi.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-gray-500 hover:text-gray-700 font-normal text-sm transition-colors"
+          >
+            foodtrackingapp-psi.vercel.app
+          </a>
+        </div>
+      </div>
+
+      <div className="relative">
+        <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-transparent via-gray-300 to-transparent -translate-x-1/2"></div>
+
+        {sections.map((section, idx) => {
+          const isRight = idx % 2 === 1;
+          const dotClass = [
+            "bg-gray-400/90",
+            "bg-gray-500/90",
+            "bg-gray-600/90",
+            "bg-gray-700/90",
+            "bg-gray-800/90",
+          ][idx % 5];
+
+          return (
+            <div key={section.title} className="grid grid-cols-1 md:grid-cols-2 md:gap-16 items-start">
+              <div
+                className={
+                  "group relative md:max-w-xl rounded-2xl border border-gray-300 bg-white p-5 md:p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md" +
+                  (isRight
+                    ? " md:col-start-2 md:justify-self-start"
+                    : " md:col-start-1 md:justify-self-end")
+                }
+              >
+                <div
+                  className={
+                    "hidden md:block absolute top-6 h-3 w-3 rounded-full border border-gray-400 ring-4 ring-white " +
+                    dotClass +
+                    (isRight ? " -left-10" : " -right-10")
+                  }
+                />
+
+                <h4 className="text-2xl font-bold mb-3 tracking-tight text-black">{section.title}</h4>
+                {section.body}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 const ProjectDetails = () => {
   const { hash } = useLocation();
 
   const projectOrder = [
+    "food-tracker",
     "paysplit-ai",
     "fake-job-detector",
     "unh-graduate-catalog-chatbot",
@@ -1073,6 +1261,8 @@ const ProjectDetails = () => {
 
   const renderCaseStudy = (projectId: string) => {
     switch (projectId) {
+      case 'food-tracker':
+        return <FoodTrackerCaseStudy />;
       case 'paysplit-ai':
         return <PaySplitCaseStudy />;
       case 'fake-job-detector':
